@@ -7,6 +7,9 @@ load_dotenv()
 client = Groq()
 transcriptions = {}
 
+
+BASE_DIR = Path(__file__).resolve().parent
+
 for video in Path("videos_referencia").rglob("*.mp4"):
     creator = video.parent.name
     print(f"{creator}/{video.name}")
@@ -25,5 +28,5 @@ for video in Path("videos_referencia").rglob("*.mp4"):
         if os.path.exists(audio):
             os.remove(audio)
 
-with open("transcriptions.json", "w", encoding="utf-8") as f:
+with open(BASE_DIR / "transcriptions.json", "w", encoding="utf-8") as f:
     json.dump(transcriptions, f, ensure_ascii=False, indent=2)
