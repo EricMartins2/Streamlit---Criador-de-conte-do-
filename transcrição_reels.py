@@ -27,8 +27,5 @@ def list_available_creators() -> str:
     return f"Criadores disponíveis: {', '.join(data)}"
 
 
-list_available_creators()
 
-
-print(get_creator_transcriptions("jeffnippard"))
 
