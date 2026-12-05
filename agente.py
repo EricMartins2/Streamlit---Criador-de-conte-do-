@@ -4,11 +4,12 @@ from agno.tools.tavily import TavilyTools
 from agno.models.openai import OpenAIResponses
 from httpx import stream
 
-from transcrição_reels import get_creator_transcriptions, list_available_creators
+from transcricao_reels import get_creator_transcriptions, list_available_creators
 from agno.db.sqlite import SqliteDb
 from agno.os import AgentOS
+from pathlib import Path
 
-
+BASE_DIR = Path(__file__).resolve().parent
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -30,7 +31,7 @@ copywriter = Agent(
     get_creator_transcriptions],
 
     debug_mode=True,
-    instructions=open("prompts/copywriter.md").read()
+    instructions=open(BASE_DIR /"prompts/copywriter.md").read()
 )
 
 
