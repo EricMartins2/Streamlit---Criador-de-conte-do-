@@ -452,40 +452,53 @@ else:
     placeholder = "Peça um roteiro, ganchos, ideias… ou escolha um formato acima"
 
 if entrada := st.chat_input(placeholder, disabled=not acesso_ok):
-    # Conta 1 requisição ANTES de chamar o agente (a verificação final é sempre no servidor)
-    liberado, motivo = reservar_uso(codigo)
+    # 1) Carrega o agente ANTES de contar: se faltar algum pacote/arquivo de instalação,
+    #    o cliente não perde uma das 5 requisições.
+    agente, erro_carga = None, None
+    try:
+        agente = carregar_agente()
+    except Exception as e:
+        erro_carga = e
 
-    if not liberado:
-        st.error(motivo)
+    if erro_carga is not None:
+        aviso = ("O serviço está indisponível no momento. Tente novamente mais tarde. "
+                 "Nenhuma requisição foi descontada.")
+        if segredo("MODO_DEBUG"):
+            aviso += f"\n\n`{erro_carga}`"
+        st.error(aviso)
     else:
-        prompt_final = montar_prompt(entrada)
-        st.session_state.pending = None
+        # 2) Conta 1 requisição ANTES de gerar (a verificação final é sempre no servidor)
+        liberado, motivo = reservar_uso(codigo)
 
-        st.session_state.messages.append({"role": "user", "content": entrada})
-        with st.chat_message("user"):
-            st.markdown(entrada)
+        if not liberado:
+            st.error(motivo)
+        else:
+            prompt_final = montar_prompt(entrada)
+            st.session_state.pending = None
 
-        with st.chat_message("assistant", avatar="🎬"):
-            try:
-                agente = carregar_agente()
+            st.session_state.messages.append({"role": "user", "content": entrada})
+            with st.chat_message("user"):
+                st.markdown(entrada)
 
-                def gerar():
-                    for chunk in agente.run(
-                        prompt_final,
-                        stream=True,
-                        session_id=st.session_state.session_id,
-                    ):
-                        conteudo = getattr(chunk, "content", None)
-                        if isinstance(conteudo, str) and conteudo:
-                            yield conteudo
+            with st.chat_message("assistant", avatar="🎬"):
+                try:
+                    def gerar():
+                        for chunk in agente.run(
+                            prompt_final,
+                            stream=True,
+                            session_id=st.session_state.session_id,
+                        ):
+                            conteudo = getattr(chunk, "content", None)
+                            if isinstance(conteudo, str) and conteudo:
+                                yield conteudo
 
-                with st.spinner("Escrevendo…"):
-                    resposta = st.write_stream(gerar())
-            except Exception as e:
-                resposta = "Não consegui gerar a resposta agora. Tente novamente em instantes."
-                if segredo("MODO_DEBUG"):
-                    resposta += f"\n\n`{e}`"
-                st.error(resposta)
+                    with st.spinner("Escrevendo…"):
+                        resposta = st.write_stream(gerar())
+                except Exception as e:
+                    resposta = "Não consegui gerar a resposta agora. Tente novamente em instantes."
+                    if segredo("MODO_DEBUG"):
+                        resposta += f"\n\n`{e}`"
+                    st.error(resposta)
 
-        st.session_state.messages.append({"role": "assistant", "content": resposta})
-        st.rerun()
+            st.session_state.messages.append({"role": "assistant", "content": resposta})
+            st.rerun()
